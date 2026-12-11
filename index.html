@@ -17,7 +17,7 @@ input,select{background:#0f172a;color:var(--ink);border:1px solid #475569;border
 .add{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}pre{white-space:pre-wrap;margin:0;font-family:inherit}
 </style></head><body>
 <h1>🎮 Weekend Reward Board</h1>
-<div class="card"><div id="status" class="status"></div><div class="bar"><div id="fill"></div></div><div id="prog" class="mut"></div></div>
+<div class="card"><div id="statusBox" class="status"></div><div class="bar"><div id="fill"></div></div><div id="prog" class="mut"></div></div>
 <div class="card"><h3>Rules</h3><ul>
 <li>Game time unlocks only when every block (including carryover) is checked.</li>
 <li>Unfinished blocks carry over and show first, in orange.</li>
@@ -62,8 +62,8 @@ function calc(){const bl=S.blocks,done=bl.filter(b=>b.done).length,all=bl.length
  return{bl,done,all,carried,mins,bonus,left:bl.filter(b=>!b.done)}}
 function esc(s){return s.replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]))}
 function render(){base.value=S.base;cut.value=S.cut;const c=calc();
- status.className="status "+(c.all?"unlocked":"locked");
- status.textContent=c.all?`🔓 Game time unlocked: ${c.mins} min${c.bonus?" (incl. +15 bonus)":""}`:`🔒 Locked — ${c.left.length} block(s) left`;
+ statusBox.className="status "+(c.all?"unlocked":"locked");
+ statusBox.textContent=c.all?`🔓 Game time unlocked: ${c.mins} min${c.bonus?" (incl. +15 bonus)":""}`:`🔒 Locked — ${c.left.length} block(s) left`;
  fill.style.width=(c.bl.length?c.done/c.bl.length*100:0)+"%";
  prog.textContent=`${c.done}/${c.bl.length} done`;
  days.innerHTML=["Friday","Saturday"].map(d=>{const rows=S.blocks.filter(b=>b.day==d).sort((a,b)=>b.carry-a.carry);
