@@ -1,89 +1,142 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Weekend Reward Board</title>
+<title>Study XP Tracker</title>
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--ink:#e2e8f0;--mut:#94a3b8;--ok:#22c55e;--warn:#f59e0b;--acc:#6366f1}
-*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:16px;max-width:860px;margin:auto}
-.mut{color:var(--mut);font-size:.9rem}.card{background:var(--card);border-radius:14px;padding:16px;margin:14px 0}
-.status{font-size:1.4rem;font-weight:700;padding:14px;border-radius:12px;text-align:center}
-.locked{background:#7f1d1d}.unlocked{background:#14532d}
-.bar{height:12px;background:#334155;border-radius:8px;overflow:hidden;margin:8px 0}.bar>div{height:100%;background:var(--ok);width:0;transition:width .3s}
-.row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid #334155}
-.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok)}
-.row.done .t{text-decoration:line-through;color:var(--mut)}.t{flex:1}
-.tag{font-size:.72rem;padding:2px 8px;border-radius:99px;background:#334155}.tag.carry{background:var(--warn);color:#000}.tag.rev{background:var(--acc)}
-button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer}button.g{background:#475569}button.x{background:transparent;color:var(--mut)}
-input,select{background:#0f172a;color:var(--ink);border:1px solid #475569;border-radius:8px;padding:8px}
-.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}pre{white-space:pre-wrap;margin:0;font-family:inherit}
+:root{--bg:#0b1220;--card:#151f32;--ink:#e6edf7;--mut:#8fa3bf;--ok:#22c55e;--warn:#f59e0b;--acc:#6366f1;--bad:#ef4444}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);padding:14px;max-width:820px;margin:auto}
+h1{font-size:1.35rem;margin:0 0 2px}h2{font-size:1rem;margin:0 0 10px}h3{font-size:.9rem;margin:14px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.sub{color:var(--mut);font-size:.85rem}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:12px 0;border:1px solid #22304a}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat{background:#0f1a2c;border-radius:10px;padding:8px}
+.stat b{display:block;font-size:1.25rem}.stat span{font-size:.7rem;color:var(--mut);text-transform:uppercase}
+.bar{height:10px;background:#243149;border-radius:8px;overflow:hidden;margin:8px 0 4px}
+.bar>div{height:100%;background:var(--ok);width:0;transition:width .25s}
+.bar.acc>div{background:var(--acc)}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #22304a}
+.row:last-child{border:0}.row .t{flex:1}.row .t small{display:block;color:var(--mut);font-size:.75rem}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:30px;height:30px;border-radius:8px;border:0;background:#2b3a55;color:#fff;font-size:1rem;cursor:pointer}
+.stepper .v{min-width:26px;text-align:center;font-variant-numeric:tabular-nums}
+.chk{width:28px;height:28px;border-radius:8px;border:0;background:#2b3a55;color:#fff;cursor:pointer;font-size:1rem}
+.chk.on{background:var(--ok)}
+button.primary{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:9px 12px;cursor:pointer}
+button.ghost{background:#2b3a55;color:#fff;border:0;border-radius:9px;padding:9px 12px;cursor:pointer}
+.pill{font-size:.7rem;padding:2px 8px;border-radius:99px;background:#2b3a55;color:var(--mut)}
+.pill.done{background:#14532d;color:#bbf7d0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.subject{display:flex;align-items:center;justify-content:space-between;background:#0f1a2c;border-radius:10px;padding:8px 10px;margin:6px 0}
+.mut{color:var(--mut)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+.tier{background:#0f1a2c;border-radius:10px;padding:10px;margin:6px 0}
+@media(max-width:480px){.grid2{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<h1>🎮 Weekend Reward Board</h1>
-<div class="card"><div id="statusBox" class="status"></div><div class="bar"><div id="fill"></div></div><div id="prog" class="mut"></div></div>
-<div class="card"><h3>Rules</h3><ul>
-<li>Game time unlocks only when every block (including carryover) is checked.</li>
-<li>Unfinished blocks carry over and show first, in orange.</li>
-<li>Each carried block cuts 15 min from base game time.</li>
-<li>+15 min bonus if you finish before the cutoff.</li></ul>
-<div class="add"><label class="mut">Base game minutes <input id="base" type="number" style="width:80px"></label>
-<label class="mut">Bonus cutoff <input id="cut" type="time"></label></div></div>
-<div id="days"></div>
-<div class="card"><h3>Add block</h3><div class="add">
-<select id="nDay"><option>Friday</option><option>Saturday</option></select>
-<input id="nSub" placeholder="Subject / task" style="flex:1">
-<input id="nMin" type="number" value="45" style="width:80px">
-<select id="nType"><option>Study</option><option>Revision</option></select>
-<button onclick="addBlock()">Add</button></div></div>
-<div class="card"><h3>Summary (review before gaming)</h3><pre id="sum"></pre>
-<div class="add"><button class="g" onclick="copySum()">Copy summary</button>
-<button onclick="closeWeekend()">Close weekend &amp; carry over</button>
-<button class="g" onclick="resetDefaults()">Reset</button></div></div>
+<h1>⚡ Study XP Tracker</h1>
+<div class="sub" id="today"></div>
+
+<div class="card">
+  <div class="stats">
+    <div class="stat"><b id="xp">0</b><span>Total XP</span></div>
+    <div class="stat"><b id="streak">0</b><span>Streak</span></div>
+    <div class="stat"><b id="best">0</b><span>Longest</span></div>
+  </div>
+  <div class="mut" style="margin-top:10px">Next reward tier: <span id="tierTxt"></span></div>
+  <div class="bar acc"><div id="tierBar"></div></div>
+  <div class="mut">Game time banked: <b class="ok" id="gametime">0 min</b> · every 100 XP = 30 min</div>
+</div>
+
+<div class="card">
+  <h2>Today's targets</h2>
+  <div id="daily"></div>
+  <div id="perfect" class="sub" style="margin-top:8px"></div>
+</div>
+
+<div class="card">
+  <h2>Past papers</h2>
+  <div class="sub">One per major subject this week. +30 XP each.</div>
+  <div id="papers"></div>
+</div>
+
+<div class="card">
+  <h2>This week</h2>
+  <div class="row"><span class="t">Study blocks <small id="wkSub"></small></span><span class="stepper"><b id="wkBlocks">0</b> / 16</span></div>
+  <div class="bar"><div id="wkBar"></div></div>
+  <h3>Gym sessions</h3>
+  <div class="row"><span class="t">Target: 4 days <small>Sun, Tue, Thu, Sat</small></span>
+    <span class="stepper"><button onclick="gym(-1)">−</button><span class="v" id="gymV">0</span><button onclick="gym(1)">+</button></span></div>
+  <div class="bar"><div id="gymBar"></div></div>
+</div>
+
+<div class="card">
+  <h2>Reward tiers</h2>
+  <div id="tiers"></div>
+</div>
+
+<div class="card">
+  <h2>Last 7 days</h2>
+  <div id="history"></div>
+  <div style="margin-top:10px"><button class="ghost" onclick="resetAll()">Reset all data</button></div>
+</div>
+
 <script>
-const KEY="rewardBoard.v1";
-const DEF=[
-["Friday","Maths: trigonometry practice",60,"Study"],
-["Friday","Chemistry: salts",45,"Study"],
-["Friday","Social studies notes",45,"Study"],
-["Friday","Quick revision: Maths formulas",20,"Revision"],
-["Saturday","Maths: trigonometry mixed questions",60,"Study"],
-["Saturday","Science revision (acids, bases, salts)",45,"Revision"],
-["Saturday","English / Arabic review",40,"Study"],
-["Saturday","Weekly revision: weak topics",30,"Revision"]];
-let S=load();
-function mk(d,t,m,y,c){return{id:Math.random().toString(36).slice(2),day:d,t,m:+m,type:y,done:false,carry:!!c}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s)return s}catch(e){}return fresh()}
-function fresh(){return{base:90,cut:"20:00",blocks:DEF.map(b=>mk(...b)),doneAt:null,history:[]}}
+const KEY="studyXP.v1", FREE=["Sunday","Tuesday","Friday"];
+const SUBJ=["Maths","Science","English","Social Studies","Arabic"];
+const dayName=d=>["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d.getDay()];
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function weekStart(d){const x=new Date(d);x.setDate(x.getDate()-x.getDay());return iso(x)}
+let S=load(), TODAY=iso(new Date());
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days)return s}catch(e){}return {days:{},weeks:{},best:0}}
 function save(){localStorage.setItem(KEY,JSON.stringify(S));render()}
-function toggle(id){const b=S.blocks.find(x=>x.id==id);b.done=!b.done;
- S.doneAt=S.blocks.every(x=>x.done)?new Date().toTimeString().slice(0,5):null;save()}
-function del(id){S.blocks=S.blocks.filter(x=>x.id!=id);save()}
-function addBlock(){const t=nSub.value.trim();if(!t)return;S.blocks.push(mk(nDay.value,t,nMin.value,nType.value));nSub.value="";save()}
-function calc(){const bl=S.blocks,done=bl.filter(b=>b.done).length,all=bl.length&&done==bl.length;
- const carried=bl.filter(b=>b.carry).length;let mins=Math.max(0,S.base-15*carried);
- const bonus=all&&S.doneAt&&S.doneAt<=S.cut;if(bonus)mins+=15;
- return{bl,done,all,carried,mins,bonus,left:bl.filter(b=>!b.done)}}
-function esc(s){return s.replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]))}
-function render(){base.value=S.base;cut.value=S.cut;const c=calc();
- statusBox.className="status "+(c.all?"unlocked":"locked");
- statusBox.textContent=c.all?`🔓 Game time unlocked: ${c.mins} min${c.bonus?" (incl. +15 bonus)":""}`:`🔒 Locked — ${c.left.length} block(s) left`;
- fill.style.width=(c.bl.length?c.done/c.bl.length*100:0)+"%";
- prog.textContent=`${c.done}/${c.bl.length} done`;
- days.innerHTML=["Friday","Saturday"].map(d=>{const rows=S.blocks.filter(b=>b.day==d).sort((a,b)=>b.carry-a.carry);
-  return `<div class="card"><h3>${d}</h3>${rows.map(b=>`<div class="row ${b.done?"done":""}"><input type="checkbox" ${b.done?"checked":""} onchange="toggle('${b.id}')">
-  <span class="t">${esc(b.t)} <span class="mut">${b.m} min</span></span>${b.carry?'<span class="tag carry">carryover</span>':""}<span class="tag ${b.type=="Revision"?"rev":""}">${b.type}</span>
-  <button class="x" onclick="del('${b.id}')">✕</button></div>`).join("")}</div>`}).join("");
- sum.textContent=summary(c)}
-function summary(c){const L=[c.all?"STATUS: UNLOCKED ✅":"STATUS: LOCKED 🔒",`Completed: ${c.done}/${c.bl.length} blocks`];
- const rev=c.bl.filter(b=>b.type=="Revision");L.push(`Revision blocks: ${rev.filter(b=>b.done).length}/${rev.length}`);
- L.push(`Carried in: ${c.carried} (−${15*c.carried} min)`);
- L.push(`Game time: ${c.all?c.mins+" min":"0 min until all done (would be "+c.mins+" min)"}`);
- if(c.left.length){L.push("","Still to do:");c.left.forEach(b=>L.push(`- [${b.day}] ${b.t} (${b.m} min)${b.carry?" [carryover]":""}`))}
- else L.push("","All planned work done. Enjoy your game time!");
- return L.join("\n")}
-function copySum(){navigator.clipboard.writeText(sum.textContent)}
-function closeWeekend(){const c=calc();if(!confirm(`Carry ${c.left.length} unfinished block(s) to next weekend?`))return;
- S.history.push({date:new Date().toDateString(),done:c.done,total:c.bl.length,unlocked:c.all});
- const carry=c.left.map(b=>({...b,carry:true,done:false,id:Math.random().toString(36).slice(2)}));
- S.blocks=[...carry,...DEF.map(b=>mk(...b))];S.doneAt=null;save()}
-function resetDefaults(){if(confirm("Reset everything?")){S=fresh();save()}}
-base.onchange=()=>{S.base=+base.value||0;save()};cut.onchange=()=>{S.cut=cut.value;save()};
+function isFree(dateStr){const d=new Date(dateStr+"T12:00:00");return FREE.includes(dayName(d))}
+function rec(){if(!S.days[TODAY])S.days[TODAY]={blocks:0,memory:0,written:0,diagrams:0,arabic:false,papers:0,subjects:[]};return S.days[TODAY]}
+function targetFor(ds){return isFree(ds)?{blocks:5,written:2,diagrams:3}:{blocks:2,written:2,diagrams:3}}
+function target(){return targetFor(TODAY)}
+function wk(){const w=weekStart(new Date());if(!S.weeks[w])S.weeks[w]={gym:0};return S.weeks[w]}
+function dayXP(r,ds){ds=ds||TODAY;const base=Math.min(r.blocks,20)*10+Math.min(r.memory,r.blocks)*5+Math.min(r.written,5)*5+Math.min(r.diagrams,5)*5+r.papers*30;
+ const t=targetFor(ds);const perfect=r.blocks>=t.blocks&&r.memory>=t.blocks&&r.written>=2&&r.diagrams>=3&&r.arabic;
+ return base+(perfect?20:0)}
+function totalXP(){return Object.entries(S.days).reduce((a,[d,r])=>a+dayXP(r,d),0)}
+function perfectOn(r,ds){const t=targetFor(ds||TODAY);return r.blocks>=t.blocks&&r.memory>=t.blocks&&r.written>=2&&r.diagrams>=3&&r.arabic}
+function streak(){let n=0,d=new Date(TODAY+"T12:00:00");for(;;){const r=S.days[iso(d)];if(r&&perfectOn(r,iso(d))){n++;d.setDate(d.getDate()-1)}else break}return n}
+function bump(k,dir){const r=rec();r[k]=Math.max(0,(r[k]||0)+dir);if(k==="blocks")r.memory=Math.min(r.memory,r.blocks);save()}
+function flip(k){const r=rec();r[k]=!r[k];save()}
+function paper(sub){const r=rec();if(r.subjects.includes(sub))return;r.subjects.push(sub);r.papers++;save()}
+function gym(n){wk().gym=Math.max(0,Math.min(7,wk().gym+n));save()}
+function render(){
+ const r=rec(),t=target(),total=totalXP(),st=streak(),next=Math.ceil((total+1)/100)*100;
+ S.best=Math.max(S.best||0,st);localStorage.setItem(KEY,JSON.stringify(S));
+ today.textContent=dayName(new Date())+", "+new Date().toLocaleDateString(undefined,{day:"numeric",month:"short"})+(isFree(TODAY)?" · free day (5 blocks)":" · school day (2 blocks)");
+ xp.textContent=total;document.getElementById("streak").textContent=st;best.textContent=S.best;
+ tierTxt.textContent=(next-total)+" XP to "+next+" XP tier";
+ tierBar.style.width=((total%100))+"%";
+ gametime.textContent=Math.floor(total/100)*30+" min";
+ const items=[
+  {k:"blocks",label:"Study blocks",sub:"Target "+t.blocks+" · 10 XP each",v:r.blocks,tgt:t.blocks},
+  {k:"memory",label:"Write-from-memory checks",sub:"One per block · +5 XP",v:r.memory,tgt:r.blocks},
+  {k:"written",label:"Full written answers by hand",sub:"Target 2 · +5 XP each",v:r.written,tgt:2},
+  {k:"diagrams",label:"Field diagrams from memory",sub:"Straight wire, solenoid, loop · +5 XP each",v:r.diagrams,tgt:3}];
+ daily.innerHTML=items.map(i=>{const done=i.v>=i.tgt&&i.tgt>0;
+  return `<div class="row"><span class="t">${i.label} <small>${i.sub}</small></span>
+  <span class="stepper"><button onclick="bump('${i.k}',-1)">−</button><span class="v">${i.v}</span><button onclick="bump('${i.k}',1)">+</button></span>
+  <span class="pill ${done?"done":""}">${i.v}/${i.tgt}</span></div>`}).join("")+
+  `<div class="row"><span class="t">Arabic recall <small>10 minutes · counts for perfect day</small></span>
+   <button class="chk ${r.arabic?"on":""}" onclick="flip('arabic')">${r.arabic?"✓":""}</button></div>`;
+ const p=perfectOn(r);
+ perfect.innerHTML=p?'<span class="ok">Perfect study day · +20 XP earned</span>':'<span class="mut">Perfect day still locked: finish every target above.</span>';
+ papers.innerHTML=SUBJ.map(s=>{const got=r.subjects.includes(s);
+  return `<div class="subject"><span>${s} <span class="mut">· all-time ${countPaper(s)}</span></span>
+  <button class="${got?"ghost":"primary"}" ${got?"disabled":""} onclick="paper('${s}')">${got?"Done":"Log"}</button></div>`}).join("");
+ const w=wk();const wb=weekBlocks();
+ wkBlocks.textContent=wb;wkSub.textContent=wb+" blocks so far";
+ wkBar.style.width=Math.min(100,wb/16*100)+"%";
+ gymV.textContent=w.gym;gymBar.style.width=Math.min(100,w.gym/4*100)+"%";
+ tiers.innerHTML=[0,100,200,300].slice(0,3).map(v=>`<div class="tier">${v} XP · ${v/100*30} min gaming</div>`).join("")+
+  `<div class="tier">300 XP · bigger reward: movie, game purchase, or a guilt-free rest day</div>`;
+ document.getElementById("history").innerHTML=last7().map(d=>{const rr=S.days[d];const ok=rr&&perfectOn(rr,d);
+  return `<div class="subject"><span>${d.slice(5)} · ${rr?dayXP(rr,d)+" XP":"no data"}</span><span class="pill ${ok?"done":""}">${ok?"perfect":"—"}</span></div>`}).join("");
+}
+function countPaper(sub){return Object.values(S.days).filter(d=>d.subjects&&d.subjects.includes(sub)).length}
+function weekBlocks(){const w=weekStart(new Date());return Object.entries(S.days).filter(([d])=>weekStart(new Date(d+"T12:00:00"))===w).reduce((a,[,r])=>a+r.blocks,0)}
+function last7(){const out=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);out.push(iso(d))}return out}
+function resetAll(){if(confirm("Delete all XP and history?")){S={days:{},weeks:{},best:0};save()}}
 render();
 </script></body></html>
