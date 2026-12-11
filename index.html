@@ -52,7 +52,7 @@ button.ghost{background:#2b3a55;color:#fff;border:0;border-radius:9px;padding:9p
 
 <div class="card">
   <h2>Past papers</h2>
-  <div class="sub">One per major subject this week. +30 XP each.</div>
+  <div class="sub">One per major subject this week. Tap Done to undo.</div>
   <div id="papers"></div>
 </div>
 
@@ -99,7 +99,9 @@ function perfectOn(r,ds){const t=targetFor(ds||TODAY);return r.blocks>=t.blocks&
 function streak(){let n=0,d=new Date(TODAY+"T12:00:00");for(;;){const r=S.days[iso(d)];if(r&&perfectOn(r,iso(d))){n++;d.setDate(d.getDate()-1)}else break}return n}
 function bump(k,dir){const r=rec();r[k]=Math.max(0,(r[k]||0)+dir);if(k==="blocks")r.memory=Math.min(r.memory,r.blocks);save()}
 function flip(k){const r=rec();r[k]=!r[k];save()}
-function paper(sub){const r=rec();if(r.subjects.includes(sub))return;r.subjects.push(sub);r.papers++;save()}
+function paper(sub){const r=rec();const i=r.subjects.indexOf(sub);
+ if(i>=0){r.subjects.splice(i,1);r.papers=Math.max(0,r.papers-1)}
+ else{r.subjects.push(sub);r.papers++}save()}
 function gym(n){wk().gym=Math.max(0,Math.min(7,wk().gym+n));save()}
 function render(){
  const r=rec(),t=target(),total=totalXP(),st=streak(),next=Math.ceil((total+1)/100)*100;
@@ -124,7 +126,7 @@ function render(){
  perfect.innerHTML=p?'<span class="ok">Perfect study day · +20 XP earned</span>':'<span class="mut">Perfect day still locked: finish every target above.</span>';
  papers.innerHTML=SUBJ.map(s=>{const got=r.subjects.includes(s);
   return `<div class="subject"><span>${s} <span class="mut">· all-time ${countPaper(s)}</span></span>
-  <button class="${got?"ghost":"primary"}" ${got?"disabled":""} onclick="paper('${s}')">${got?"Done":"Log"}</button></div>`}).join("");
+  <button class="${got?"ghost":"primary"}" onclick="paper('${s}')">${got?"Undo":"Log"}</button></div>`}).join("");
  const w=wk();const wb=weekBlocks();
  wkBlocks.textContent=wb;wkSub.textContent=wb+" blocks so far";
  wkBar.style.width=Math.min(100,wb/16*100)+"%";
