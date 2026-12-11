@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekend Reward Board</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--ink:#e2e8f0;--mut:#94a3b8;--ok:#22c55e;--warn:#f59e0b;--acc:#6366f1}
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:16px;max-width:860px;margin:auto}
+.mut{color:var(--mut);font-size:.9rem}.card{background:var(--card);border-radius:14px;padding:16px;margin:14px 0}
+.status{font-size:1.4rem;font-weight:700;padding:14px;border-radius:12px;text-align:center}
+.locked{background:#7f1d1d}.unlocked{background:#14532d}
+.bar{height:12px;background:#334155;border-radius:8px;overflow:hidden;margin:8px 0}.bar>div{height:100%;background:var(--ok);width:0;transition:width .3s}
+.row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid #334155}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok)}
+.row.done .t{text-decoration:line-through;color:var(--mut)}.t{flex:1}
+.tag{font-size:.72rem;padding:2px 8px;border-radius:99px;background:#334155}.tag.carry{background:var(--warn);color:#000}.tag.rev{background:var(--acc)}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer}button.g{background:#475569}button.x{background:transparent;color:var(--mut)}
+input,select{background:#0f172a;color:var(--ink);border:1px solid #475569;border-radius:8px;padding:8px}
+.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}pre{white-space:pre-wrap;margin:0;font-family:inherit}
+</style></head><body>
+<h1>🎮 Weekend Reward Board</h1>
+<div class="card"><div id="status" class="status"></div><div class="bar"><div id="fill"></div></div><div id="prog" class="mut"></div></div>
+<div class="card"><h3>Rules</h3><ul>
+<li>Game time unlocks only when every block (including carryover) is checked.</li>
+<li>Unfinished blocks carry over and show first, in orange.</li>
+<li>Each carried block cuts 15 min from base game time.</li>
+<li>+15 min bonus if you finish before the cutoff.</li></ul>
+<div class="add"><label class="mut">Base game minutes <input id="base" type="number" style="width:80px"></label>
+<label class="mut">Bonus cutoff <input id="cut" type="time"></label></div></div>
+<div id="days"></div>
+<div class="card"><h3>Add block</h3><div class="add">
+<select id="nDay"><option>Friday</option><option>Saturday</option></select>
+<input id="nSub" placeholder="Subject / task" style="flex:1">
+<input id="nMin" type="number" value="45" style="width:80px">
+<select id="nType"><option>Study</option><option>Revision</option></select>
+<button onclick="addBlock()">Add</button></div></div>
+<div class="card"><h3>Summary (review before gaming)</h3><pre id="sum"></pre>
+<div class="add"><button class="g" onclick="copySum()">Copy summary</button>
+<button onclick="closeWeekend()">Close weekend &amp; carry over</button>
+<button class="g" onclick="resetDefaults()">Reset</button></div></div>
+<script>
+const KEY="rewardBoard.v1";
+const DEF=[
+["Friday","Maths: trigonometry practice",60,"Study"],
+["Friday","Chemistry: salts",45,"Study"],
+["Friday","Social studies notes",45,"Study"],
+["Friday","Quick revision: Maths formulas",20,"Revision"],
+["Saturday","Maths: trigonometry mixed questions",60,"Study"],
+["Saturday","Science revision (acids, bases, salts)",45,"Revision"],
+["Saturday","English / Arabic review",40,"Study"],
+["Saturday","Weekly revision: weak topics",30,"Revision"]];
+let S=load();
+function mk(d,t,m,y,c){return{id:Math.random().toString(36).slice(2),day:d,t,m:+m,type:y,done:false,carry:!!c}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s)return s}catch(e){}return fresh()}
+function fresh(){return{base:90,cut:"20:00",blocks:DEF.map(b=>mk(...b)),doneAt:null,history:[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));render()}
+function toggle(id){const b=S.blocks.find(x=>x.id==id);b.done=!b.done;
+ S.doneAt=S.blocks.every(x=>x.done)?new Date().toTimeString().slice(0,5):null;save()}
+function del(id){S.blocks=S.blocks.filter(x=>x.id!=id);save()}
+function addBlock(){const t=nSub.value.trim();if(!t)return;S.blocks.push(mk(nDay.value,t,nMin.value,nType.value));nSub.value="";save()}
+function calc(){const bl=S.blocks,done=bl.filter(b=>b.done).length,all=bl.length&&done==bl.length;
+ const carried=bl.filter(b=>b.carry).length;let mins=Math.max(0,S.base-15*carried);
+ const bonus=all&&S.doneAt&&S.doneAt<=S.cut;if(bonus)mins+=15;
+ return{bl,done,all,carried,mins,bonus,left:bl.filter(b=>!b.done)}}
+function esc(s){return s.replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]))}
+function render(){base.value=S.base;cut.value=S.cut;const c=calc();
+ status.className="status "+(c.all?"unlocked":"locked");
+ status.textContent=c.all?`🔓 Game time unlocked: ${c.mins} min${c.bonus?" (incl. +15 bonus)":""}`:`🔒 Locked — ${c.left.length} block(s) left`;
+ fill.style.width=(c.bl.length?c.done/c.bl.length*100:0)+"%";
+ prog.textContent=`${c.done}/${c.bl.length} done`;
+ days.innerHTML=["Friday","Saturday"].map(d=>{const rows=S.blocks.filter(b=>b.day==d).sort((a,b)=>b.carry-a.carry);
+  return `<div class="card"><h3>${d}</h3>${rows.map(b=>`<div class="row ${b.done?"done":""}"><input type="checkbox" ${b.done?"checked":""} onchange="toggle('${b.id}')">
+  <span class="t">${esc(b.t)} <span class="mut">${b.m} min</span></span>${b.carry?'<span class="tag carry">carryover</span>':""}<span class="tag ${b.type=="Revision"?"rev":""}">${b.type}</span>
+  <button class="x" onclick="del('${b.id}')">✕</button></div>`).join("")}</div>`}).join("");
+ sum.textContent=summary(c)}
+function summary(c){const L=[c.all?"STATUS: UNLOCKED ✅":"STATUS: LOCKED 🔒",`Completed: ${c.done}/${c.bl.length} blocks`];
+ const rev=c.bl.filter(b=>b.type=="Revision");L.push(`Revision blocks: ${rev.filter(b=>b.done).length}/${rev.length}`);
+ L.push(`Carried in: ${c.carried} (−${15*c.carried} min)`);
+ L.push(`Game time: ${c.all?c.mins+" min":"0 min until all done (would be "+c.mins+" min)"}`);
+ if(c.left.length){L.push("","Still to do:");c.left.forEach(b=>L.push(`- [${b.day}] ${b.t} (${b.m} min)${b.carry?" [carryover]":""}`))}
+ else L.push("","All planned work done. Enjoy your game time!");
+ return L.join("\n")}
+function copySum(){navigator.clipboard.writeText(sum.textContent)}
+function closeWeekend(){const c=calc();if(!confirm(`Carry ${c.left.length} unfinished block(s) to next weekend?`))return;
+ S.history.push({date:new Date().toDateString(),done:c.done,total:c.bl.length,unlocked:c.all});
+ const carry=c.left.map(b=>({...b,carry:true,done:false,id:Math.random().toString(36).slice(2)}));
+ S.blocks=[...carry,...DEF.map(b=>mk(...b))];S.doneAt=null;save()}
+function resetDefaults(){if(confirm("Reset everything?")){S=fresh();save()}}
+base.onchange=()=>{S.base=+base.value||0;save()};cut.onchange=()=>{S.cut=cut.value;save()};
+render();
+</script></body></html>
