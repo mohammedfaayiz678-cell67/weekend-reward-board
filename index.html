@@ -52,7 +52,7 @@ button.ghost{background:#2b3a55;color:#fff;border:0;border-radius:9px;padding:9p
 
 <div class="card">
   <h2>Past papers</h2>
-  <div class="sub">One per major subject this week. Tap Done to undo.</div>
+  <div class="sub">Log a paper once per subject per day. Tap Undo to remove it.</div>
   <div id="papers"></div>
 </div>
 
@@ -87,16 +87,17 @@ let S=load(), TODAY=iso(new Date());
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days)return s}catch(e){}return {days:{},weeks:{},best:0}}
 function save(){localStorage.setItem(KEY,JSON.stringify(S));render()}
 function isFree(dateStr){const d=new Date(dateStr+"T12:00:00");return FREE.includes(dayName(d))}
-function rec(){if(!S.days[TODAY])S.days[TODAY]={blocks:0,memory:0,written:0,diagrams:0,arabic:false,papers:0,subjects:[]};return S.days[TODAY]}
+function norm(r){r.blocks=+r.blocks||0;r.memory=+r.memory||0;r.written=+r.written||0;r.diagrams=+r.diagrams||0;r.papers=+r.papers||0;r.arabic=!!r.arabic;if(!Array.isArray(r.subjects))r.subjects=[];return r}
+function rec(){if(!S.days[TODAY])S.days[TODAY]={blocks:0,memory:0,written:0,diagrams:0,arabic:false,papers:0,subjects:[]};return norm(S.days[TODAY])}
 function targetFor(ds){return isFree(ds)?{blocks:5,written:2,diagrams:3}:{blocks:2,written:2,diagrams:3}}
 function target(){return targetFor(TODAY)}
 function wk(){const w=weekStart(new Date());if(!S.weeks[w])S.weeks[w]={gym:0};return S.weeks[w]}
-function dayXP(r,ds){ds=ds||TODAY;const base=Math.min(r.blocks,20)*10+Math.min(r.memory,r.blocks)*5+Math.min(r.written,5)*5+Math.min(r.diagrams,5)*5+r.papers*30;
+function dayXP(r,ds){ds=ds||TODAY;const base=Math.min(r.blocks,20)*10+Math.min(r.memory,r.blocks)*5+Math.min(r.written,5)*5+Math.min(r.diagrams,5)*5+(r.papers||0)*30;
  const t=targetFor(ds);const perfect=r.blocks>=t.blocks&&r.memory>=t.blocks&&r.written>=2&&r.diagrams>=3&&r.arabic;
  return base+(perfect?20:0)}
-function totalXP(){return Object.entries(S.days).reduce((a,[d,r])=>a+dayXP(r,d),0)}
+function totalXP(){return Object.entries(S.days).reduce((a,[d,r])=>a+dayXP(norm(r),d),0)}
 function perfectOn(r,ds){const t=targetFor(ds||TODAY);return r.blocks>=t.blocks&&r.memory>=t.blocks&&r.written>=2&&r.diagrams>=3&&r.arabic}
-function streak(){let n=0,d=new Date(TODAY+"T12:00:00");for(;;){const r=S.days[iso(d)];if(r&&perfectOn(r,iso(d))){n++;d.setDate(d.getDate()-1)}else break}return n}
+function streak(){let n=0,d=new Date(TODAY+"T12:00:00");for(;;){const r=S.days[iso(d)];if(r&&perfectOn(norm(r),iso(d))){n++;d.setDate(d.getDate()-1)}else break}return n}
 function bump(k,dir){const r=rec();r[k]=Math.max(0,(r[k]||0)+dir);if(k==="blocks")r.memory=Math.min(r.memory,r.blocks);save()}
 function flip(k){const r=rec();r[k]=!r[k];save()}
 function paper(sub){const r=rec();const i=r.subjects.indexOf(sub);
@@ -133,11 +134,11 @@ function render(){
  gymV.textContent=w.gym;gymBar.style.width=Math.min(100,w.gym/4*100)+"%";
  tiers.innerHTML=[0,100,200,300].slice(0,3).map(v=>`<div class="tier">${v} XP · ${v/100*30} min gaming</div>`).join("")+
   `<div class="tier">300 XP · bigger reward: movie, game purchase, or a guilt-free rest day</div>`;
- document.getElementById("history").innerHTML=last7().map(d=>{const rr=S.days[d];const ok=rr&&perfectOn(rr,d);
-  return `<div class="subject"><span>${d.slice(5)} · ${rr?dayXP(rr,d)+" XP":"no data"}</span><span class="pill ${ok?"done":""}">${ok?"perfect":"—"}</span></div>`}).join("");
+ document.getElementById("history").innerHTML=last7().map(d=>{const rr=S.days[d];const ok=rr&&perfectOn(norm(rr),d);
+  return `<div class="subject"><span>${d.slice(5)} · ${rr?dayXP(norm(rr),d)+" XP":"no data"}</span><span class="pill ${ok?"done":""}">${ok?"perfect":"—"}</span></div>`}).join("");
 }
 function countPaper(sub){return Object.values(S.days).filter(d=>d.subjects&&d.subjects.includes(sub)).length}
-function weekBlocks(){const w=weekStart(new Date());return Object.entries(S.days).filter(([d])=>weekStart(new Date(d+"T12:00:00"))===w).reduce((a,[,r])=>a+r.blocks,0)}
+function weekBlocks(){const w=weekStart(new Date());return Object.entries(S.days).filter(([d])=>weekStart(new Date(d+"T12:00:00"))===w).reduce((a,[,r])=>a+(+r.blocks||0),0)}
 function last7(){const out=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);out.push(iso(d))}return out}
 function resetAll(){if(confirm("Delete all XP and history?")){S={days:{},weeks:{},best:0};save()}}
 render();
